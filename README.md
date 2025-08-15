@@ -2,14 +2,18 @@
 
 This is a full-stack application that records audio, transcribes it using OpenAI Whisper, and translates the result into Spanish using a Large Language Model.
 
+The project is built with a modern, scalable architecture perfect for production-ready systems.
+
 ## Features
 
 - **Audio Recording**: Record audio directly from the browser.
-- **Speech-to-Text**: Transcribe audio using OpenAI Whisper.
-- **Translation**: Translate the transcribed text into Spanish.
-- **Scalable Architecture**: Built with a scalable architecture using Redis, BullMQ, and S3 (MinIO).
-- **Real-time Updates**: Real-time updates on the frontend using WebSockets.
-- **Dockerized**: Fully containerized with Docker for easy setup and deployment.
+- **Stylish UI**: Modern, beautiful UI with animations and a "glassmorphism" effect.
+- **Scalable Backend**: Asynchronous job processing using **Redis** and **BullMQ**.
+- **Reliable Storage**: Audio files are temporarily stored in an S3-compatible object storage (**MinIO** for local development).
+- **Real-time Updates**: Instant feedback to the user via **WebSockets**.
+- **Speech-to-Text & Translation**: Powered by **OpenAI** Whisper and GPT models.
+- **Dockerized**: Fully containerized with **Docker** for easy setup and deployment.
+- **Tested**: The core business logic is covered by **Jest** unit tests.
 
 ## Project Structure
 
@@ -21,69 +25,63 @@ This is a full-stack application that records audio, transcribes it using OpenAI
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v20+)
-- [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/)
+- [Node.js](https://nodejs.org/) (v18+)
+- [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/) (v2+)
 - An [OpenAI API key](https://platform.openai.com/api-keys)
 
 ### Installation and Setup
 
-1.  **Clone the repository:**
+1.  **Clone the repository.**
 
-    ```bash
-    git clone <repository_url>
-    cd <repository_directory>
-    ```
+2.  **Setup Backend Environment:**
+    Navigate to the `backend` directory and create a `.env` file. Copy the contents below and add your OpenAI API key.
 
-2.  **Backend Setup:**
-
-    Navigate to the `backend` directory and create a `.env` file. Copy the contents from the example below:
-
-    ```bash
+    ```env
     # backend/.env
 
-    # OpenAI API Key
-    OPENAI_API_KEY=your_openai_api_key
+    # Required: Your OpenAI API Key
+    OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
-    # Redis Configuration
-    # Use 'redis' as the host when running with Docker
-    REDIS_HOST=localhost
+    # --- Defaults for Docker ---
+    # These can be left as is when running with Docker Compose
 
-    # MinIO/S3 Configuration
-    # Use 'minio' as the host when running with Docker
-    MINIO_ENDPOINT=localhost
+    # Redis
+    REDIS_HOST=redis
+    REDIS_PORT=6379
+
+    # MinIO (S3)
+    MINIO_ENDPOINT=minio
+    MINIO_PORT=9000
     MINIO_ACCESS_KEY=minioadmin
     MINIO_SECRET_KEY=minioadmin
-    MINIO_PORT=9000
     MINIO_BUCKET=audio-files
     ```
+    *Note: If running the backend locally (outside of Docker), change `REDIS_HOST` and `MINIO_ENDPOINT` to `localhost`.*
 
-3.  **Frontend Setup:**
-
-    The frontend does not require a `.env` file for basic setup, as the WebSocket and API endpoints are hardcoded to `localhost`. For production, you would typically use environment variables to configure these endpoints.
-
-4.  **Run the application:**
-
-    From the root directory, run:
+3.  **Run the application:**
+    From the root directory, run the following command. This will build the images and start all services.
 
     ```bash
-    docker-compose up --build
+    docker compose up --build
     ```
 
-    - The frontend will be available at `http://localhost:5173`.
-    - The backend server will be running on `http://localhost:3000`.
-    - MinIO console will be available at `http://localhost:9001`.
+    - Frontend is available at: **`http://localhost:5173`**
+    - Backend server runs on: **`http://localhost:3000`**
+    - MinIO console is at: **`http://localhost:9001`** (Use `minioadmin`/`minioadmin` to log in)
+
+### Running Tests
+
+To run the unit tests for the backend, navigate to the `backend` directory and run:
+```bash
+npm test
+```
 
 ## How It Works
 
-1.  The **frontend** captures audio and establishes a WebSocket connection with the backend, receiving a unique `clientId`.
-2.  The audio file and `clientId` are sent to the **backend** via an HTTP POST request.
-3.  The backend uploads the audio file to **S3 (MinIO)**.
-4.  A new job, containing the S3 file key and `clientId`, is added to the **BullMQ** queue.
-5.  A **worker** process picks up the job from the queue.
-6.  The worker downloads the file from S3, sends it to **OpenAI Whisper** for transcription, and then to a **GPT model** for translation.
-7.  Throughout the process, the worker sends status updates to the frontend via the **WebSocket** connection.
-8.  Once completed, the final result is sent to the frontend, and the audio file is deleted from S3.
-
----
-
-_This project was created with the help of an AI assistant._
+1.  The **Frontend** captures audio and establishes a WebSocket connection, receiving a unique `clientId`.
+2.  The audio file and `clientId` are sent to the **Backend**.
+3.  The backend uploads the file to **MinIO (S3)**.
+4.  A new job is added to the **BullMQ** queue in **Redis**.
+5.  A **Worker** process picks up the job, downloads the file from MinIO, and sends it to **OpenAI** for transcription and translation.
+6.  The worker sends status updates and the final result back to the frontend via **WebSocket**.
+7.  The temporary audio file is deleted from MinIO after processing.

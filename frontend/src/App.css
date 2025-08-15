@@ -1,44 +1,18 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap');
+
+:root {
+  --primary-color: #61dafb;
+  --secondary-color: #21a1f1;
+  --dark-bg: #1a1a1a;
+  --light-text: #ffffff;
+  --dark-text: #282c34;
+  --error-color: #ff6b6b;
+  font-family: 'Roboto', sans-serif;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
+body {
+  margin: 0;
+  background-color: var(--dark-bg);
 }
 
 .App {
@@ -46,94 +20,154 @@
 }
 
 .App-header {
-  background-color: #282c34;
+  background-image: 
+    radial-gradient(at 27% 37%, hsla(215,98%,62%,1) 0px, transparent 0%), 
+    radial-gradient(at 97% 21%, hsla(125,98%,72%,1) 0px, transparent 50%), 
+    radial-gradient(at 52% 99%, hsla(355,98%,76%,1) 0px, transparent 50%), 
+    radial-gradient(at 10% 29%, hsla(256,96%,68%,1) 0px, transparent 50%), 
+    radial-gradient(at 97% 96%, hsla(38,60%,74%,1) 0px, transparent 50%), 
+    radial-gradient(at 33% 50%, hsla(222,67%,73%,1) 0px, transparent 50%), 
+    radial-gradient(at 79% 53%, hsla(343,68%,79%,1) 0px, transparent 50%);
+  background-color: #1a1d24;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-size: calc(10px + 2vmin);
-  color: white;
-  animation: gradient 15s ease infinite;
-  background-size: 400% 400%;
-}
-
-@keyframes gradient {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+  color: var(--light-text);
+  padding: 2rem;
+  box-sizing: border-box;
 }
 
 .recorder-container {
-  background-color: rgba(255, 255, 255, 0.1);
-  padding: 2rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 2rem 3rem;
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  width: 90%;
+  max-width: 600px;
+  transition: all 0.3s ease;
 }
 
-.controls {
-  margin: 1rem 0;
+h1 {
+    margin-bottom: 2rem;
+    font-weight: 700;
 }
 
-button {
-  background-color: #61dafb;
-  color: #282c34;
+.controls button {
+  background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+  color: var(--dark-text);
   border: none;
-  padding: 10px 20px;
+  padding: 12px 24px;
   margin: 0 10px;
-  border-radius: 5px;
+  border-radius: 50px;
   cursor: pointer;
   font-size: 1rem;
-  transition: background-color 0.3s ease;
+  font-weight: bold;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px 0 rgba(97, 218, 251, 0.75);
 }
 
-button:hover {
-  background-color: #21a1f1;
+.controls button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px 0 rgba(97, 218, 251, 0.95);
+}
+
+.controls button:disabled {
+    background: #555;
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .audio-player {
-  margin-top: 1rem;
+  margin-top: 2rem;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 1.5rem;
 }
 
 .audio-player audio {
-  margin-bottom: 1rem;
+  width: 100%;
+}
+
+.audio-player button {
+    width: 150px; /* Фиксированная ширина для кнопки Отправить */
 }
 
 .results {
   margin-top: 2rem;
-  background-color: rgba(0, 0, 0, 0.2);
+  background-color: rgba(0, 0, 0, 0.3);
   padding: 1.5rem;
-  border-radius: 8px;
-  width: 80%;
-  max-width: 600px;
+  border-radius: 15px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .results h2 {
-  font-size: 1.2rem;
-  color: #61dafb;
+  font-size: 1.1rem;
+  color: var(--primary-color);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.results p {
+    font-weight: 400;
 }
 
 .translation {
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: #fff;
+  font-size: 1.8rem;
+  font-weight: bold !important;
+  color: var(--light-text);
 }
 
 .error {
   margin-top: 1rem;
-  color: #ff4d4d;
+  color: var(--error-color);
   font-weight: bold;
 }
 
 .loader-container {
   margin-top: 1rem;
+  font-weight: 300;
+}
+
+/* --- Адаптивность --- */
+@media (max-width: 768px) {
+  .App-header {
+    padding: 1rem;
+  }
+
+  .recorder-container {
+    padding: 1.5rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  .controls button {
+    width: 100%;
+    margin: 0;
+  }
+
+  .translation {
+    font-size: 1.5rem;
+  }
 }
