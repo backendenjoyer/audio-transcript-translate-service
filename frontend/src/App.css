@@ -133,3 +133,7 @@ button:hover {
   color: #ff4d4d;
   font-weight: bold;
 }
+
+.loader-container {
+  margin-top: 1rem;
+}
