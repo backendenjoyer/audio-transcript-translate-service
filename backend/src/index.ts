@@ -7,7 +7,7 @@ import http from 'http';
 import WebSocket from 'ws';
 
 import s3, { bucketName } from './s3';
-import { audioQueue } from './queue';
+import { getAudioQueue } from './queue';
 
 dotenv.config();
 
@@ -64,6 +64,7 @@ app.post('/transcribe', upload.single('audio'), async (req, res) => {
       ContentType: req.file.mimetype,
     }).promise();
 
+    const audioQueue = getAudioQueue();
     await audioQueue.add('process-audio', { fileKey, clientId });
 
     res.status(202).json({ message: 'Аудио принято в обработку.', fileKey });
@@ -73,6 +74,8 @@ app.post('/transcribe', upload.single('audio'), async (req, res) => {
   }
 });
 
-server.listen(port, () => {
-  console.log(`Backend server is running at http://localhost:${port}`);
-});
+if (require.main === module) {
+  server.listen(port, () => {
+    console.log(`Backend server is running at http://localhost:${port}`);
+  });
+}

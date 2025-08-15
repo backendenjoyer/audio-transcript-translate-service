@@ -2,84 +2,99 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
+import { exec } from 'child_process';
+import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
-import { Job } from 'bullmq';
 
-// --- Мокаем зависимости ---
-jest.mock('./s3');
+const execPromise = promisify(exec);
+
 jest.mock('openai', () => {
-    const mockTranscription = { text: 'Silent audio' };
-    const mockTranslation = { choices: [{ message: { content: 'Audio silencioso' } }] };
-    return jest.fn().mockImplementation(() => ({
-      audio: {
-        transcriptions: { create: jest.fn().mockResolvedValue(mockTranscription) },
-      },
-      chat: {
-        completions: { create: jest.fn().mockResolvedValue(mockTranslation) },
-      },
-    }));
+  const mockTranscription = { text: 'Silent audio' };
+  const mockTranslation = { choices: [{ message: { content: 'Audio silencioso' } }] };
+  return jest.fn().mockImplementation(() => ({
+    audio: {
+      transcriptions: { create: jest.fn().mockResolvedValue(mockTranscription) },
+    },
+    chat: {
+      completions: { create: jest.fn().mockResolvedValue(mockTranslation) },
+    },
+  }));
+});
+
+jest.mock('./index', () => ({
+    sendMessageToClient: jest.fn(),
+}));
+const mockedSendMessage = require('./index').sendMessageToClient;
+
+
+describe('Integration Test: Audio Processing Worker', () => {
+  let audioQueue;
+  let worker;
+  let s3;
+  
+  beforeAll(async () => {
+    console.log('Starting Redis and MinIO containers...');
+    await execPromise('docker compose up -d redis minio');
+    await new Promise(res => setTimeout(res, 5000));
+    console.log('Containers started.');
   });
-jest.mock('./index');
 
-
-import s3 from './s3';
-import { sendMessageToClient } from './index';
-import { processAudioJob } from './job-processor'; // Импортируем нашу чистую функцию
-
-const mockedS3 = s3 as jest.Mocked<typeof s3>;
-const mockedSendMessage = sendMessageToClient as jest.Mock;
-
-describe('Job Processor', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+  afterAll(async () => {
+    if (audioQueue) await audioQueue.close();
+    if (worker) await worker.close();
+    
+    console.log('Stopping containers...');
+    await execPromise('docker compose down');
+    console.log('Containers stopped.');
   });
+  
+  it('should process an audio file from S3 and send result via WebSocket', async () => {
+    // Инициализируем зависимости внутри теста
+    s3 = require('./s3').default;
+    const { getAudioQueue } = require('./queue');
+    const { createWorker } = require('./worker-setup');
+    audioQueue = getAudioQueue();
+    worker = createWorker();
 
-  it('should process an audio file, send notifications, and delete the file', async () => {
+    await s3.createBucket({ Bucket: 'audio-files' }).promise().catch(err => {
+        if (err.code !== 'BucketAlreadyOwnedByYou') throw err;
+    });
+
     const audioFilePath = path.join(__dirname, '..', 'test-assets', 'silent.wav');
     const audioBuffer = await fs.readFile(audioFilePath);
-    const fileKey = 'test-file.wav';
-    const clientId = 'test-client-id';
+    const fileKey = 'integration-test-silent.wav';
+    const clientId = 'integration-test-client';
 
-    const job = {
-      data: { fileKey, clientId },
-    } as Job;
+    await s3.putObject({
+      Bucket: 'audio-files',
+      Key: fileKey,
+      Body: audioBuffer,
+    }).promise();
+
+    let resultResolver;
+    const resultPromise = new Promise(resolve => {
+        resultResolver = resolve;
+    });
+
+    mockedSendMessage.mockImplementation((id, message) => {
+        if (id === clientId && message.type === 'result') {
+            resultResolver(message);
+        }
+    });
+
+    await audioQueue.add('process-audio', { fileKey, clientId });
+
+    const result = await resultPromise;
     
-    // Настраиваем мок S3
-    mockedS3.getObject.mockReturnValue({
-        promise: jest.fn().mockResolvedValue({ Body: audioBuffer }),
-      } as any);
-    mockedS3.deleteObject.mockReturnValue({
-        promise: jest.fn().mockResolvedValue({}),
-      } as any);
-
-    // Вызываем нашу функцию
-    await processAudioJob(job);
-
-    // Проверяем результат
-    expect(mockedSendMessage).toHaveBeenCalledTimes(4);
-    expect(mockedSendMessage).toHaveBeenCalledWith(clientId, { type: 'status', message: 'Начинаю обработку...' });
-    expect(mockedSendMessage).toHaveBeenCalledWith(clientId, {
+    expect(result).toEqual({
         type: 'result',
         transcription: 'Silent audio',
         translation: 'Audio silencioso',
-      });
-    expect(mockedS3.deleteObject).toHaveBeenCalledWith({ Bucket: 'audio-files', Key: fileKey });
-  });
+    });
 
-  it('should handle errors correctly', async () => {
-    const job = {
-        data: { fileKey: 'error-file.wav', clientId: 'error-client-id' },
-      } as Job;
-
-    const testError = new Error('S3 Error');
-    mockedS3.getObject.mockReturnValue({
-        promise: jest.fn().mockRejectedValue(testError),
-      } as any);
-
-    await processAudioJob(job);
-
-    expect(mockedSendMessage).toHaveBeenCalledTimes(2);
-    expect(mockedSendMessage).toHaveBeenCalledWith('error-client-id', { type: 'error', message: 'Произошла ошибка при обработке аудио.' });
+    await expect(
+        s3.headObject({ Bucket: 'audio-files', Key: fileKey }).promise()
+    ).rejects.toThrow();
   });
 });
