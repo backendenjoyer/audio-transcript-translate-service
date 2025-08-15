@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useReactMediaRecorder } from "react-media-recorder";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,20 +13,60 @@ function App() {
   const [translation, setTranslation] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [progressMessage, setProgressMessage] = useState("");
+  const [clientId, setClientId] = useState("");
+
+  const ws = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    ws.current = new WebSocket("ws://localhost:3000");
+
+    ws.current.onopen = () => console.log("WebSocket connected");
+    ws.current.onclose = () => console.log("WebSocket disconnected");
+
+    ws.current.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      switch (data.type) {
+        case "clientId":
+          setClientId(data.clientId);
+          break;
+        case "status":
+          setProgressMessage(data.message);
+          break;
+        case "result":
+          setTranscription(data.transcription);
+          setTranslation(data.translation);
+          setIsLoading(false);
+          setProgressMessage("");
+          break;
+        case "error":
+          setError(data.message);
+          setIsLoading(false);
+          setProgressMessage("");
+          break;
+      }
+    };
+
+    return () => {
+      ws.current?.close();
+    };
+  }, []);
 
   const handleSendAudio = async () => {
-    if (mediaBlobUrl) {
+    if (mediaBlobUrl && clientId) {
       setTranscription("");
       setTranslation("");
       setError("");
       setIsLoading(true);
+      setProgressMessage("Загрузка аудио...");
 
       const audioBlob = await fetch(mediaBlobUrl).then((res) => res.blob());
       const formData = new FormData();
       formData.append("audio", audioBlob, "recording.wav");
+      formData.append("clientId", clientId);
 
       try {
-        const response = await axios.post(
+        await axios.post(
           "http://localhost:3000/transcribe",
           formData,
           {
@@ -35,13 +75,11 @@ function App() {
             },
           }
         );
-        setTranscription(response.data.transcription);
-        setTranslation(response.data.translation);
       } catch (error) {
         console.error("Error uploading audio:", error);
-        setError("Ошибка при обработке аудио. Попробуйте еще раз.");
-      } finally {
+        setError("Ошибка при загрузке аудио. Попробуйте еще раз.");
         setIsLoading(false);
+        setProgressMessage("");
       }
     }
   };
@@ -74,7 +112,7 @@ function App() {
           {mediaBlobUrl && (
             <div className="audio-player">
               <audio src={mediaBlobUrl} controls />
-              <button onClick={handleSendAudio} disabled={isLoading}>
+              <button onClick={handleSendAudio} disabled={isLoading || !clientId}>
                 {isLoading ? (
                   <ClipLoader color={"#282c34"} size={20} />
                 ) : (
@@ -91,10 +129,10 @@ function App() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
               >
-                <p>Обработка аудио...</p>
+                <p>{progressMessage}</p>
               </motion.div>
             )}
-            {transcription && (
+            {translation && (
               <motion.div
                 className="results"
                 initial={{ opacity: 0, y: 20 }}
