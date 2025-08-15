@@ -6,8 +6,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "start:worker": "node dist/worker.js",
-    "dev:server": "nodemon src/index.ts",
-    "dev:worker": "nodemon src/worker.ts",
+    "dev:server": "nodemon --exec ts-node src/index.ts",
+    "dev:worker": "nodemon --exec ts-node src/worker.ts",
     "dev": "concurrently \"npm:dev:server\" \"npm:dev:worker\"",
     "test": "jest",
     "test:generate-audio": "node generate-test-audio.js"
