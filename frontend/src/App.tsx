@@ -84,6 +84,8 @@ function App() {
     }
   };
 
+  const isRecording = status === 'recording';
+
   return (
     <div className="App">
       <header className="App-header">
@@ -102,25 +104,38 @@ function App() {
         >
           <p>Статус: {status}</p>
           <div className="controls">
-            <button onClick={startRecording} disabled={isLoading}>
-              Начать запись
-            </button>
-            <button onClick={stopRecording} disabled={isLoading}>
-              Остановить запись
-            </button>
-          </div>
-          {mediaBlobUrl && (
-            <div className="audio-player">
-              <audio src={mediaBlobUrl} controls />
-              <button onClick={handleSendAudio} disabled={isLoading || !clientId}>
-                {isLoading ? (
-                  <ClipLoader color={"#282c34"} size={20} />
-                ) : (
-                  "Отправить"
-                )}
+            {!isRecording && !mediaBlobUrl && (
+              <button onClick={startRecording} disabled={isLoading}>
+                Начать запись
               </button>
-            </div>
-          )}
+            )}
+
+            {isRecording && (
+              <button onClick={stopRecording} disabled={isLoading}>
+                Остановить запись
+              </button>
+            )}
+          </div>
+          <AnimatePresence>
+            {mediaBlobUrl && (
+              <motion.div
+                className="audio-player"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ delay: 0.1 }}
+              >
+                <audio src={mediaBlobUrl} controls />
+                <button onClick={handleSendAudio} disabled={isLoading || !clientId}>
+                  {isLoading ? (
+                    <ClipLoader color={"#f0f0f0"} size={20} />
+                  ) : (
+                    "Отправить"
+                  )}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <AnimatePresence>
             {isLoading && (
               <motion.div
@@ -132,7 +147,7 @@ function App() {
                 <p>{progressMessage}</p>
               </motion.div>
             )}
-            {translation && (
+            {translation && !isLoading && (
               <motion.div
                 className="results"
                 initial={{ opacity: 0, y: 20 }}
